@@ -1,0 +1,61 @@
+import { Request, Response } from 'express';
+import User from '../models/User';
+
+export const getPendingUsers = async (req: Request, res: Response) => {
+  try {
+    const users = await User.find({ accountStatus: 'pending' }).select('-password');
+    res.json(users);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+export const approveUser = async (req: Request | any, res: Response) => {
+  try {
+    const { userId, status } = req.body; // status: 'approved' | 'rejected'
+
+    if (!['approved', 'rejected'].includes(status)) {
+      return res.status(400).json({ message: 'Invalid status' });
+    }
+
+    const user = await User.findByIdAndUpdate(
+      userId,
+      {
+        accountStatus: status,
+        approvedBy: req.user.id,
+        approvedAt: new Date()
+      },
+      { new: true }
+    ).select('-password');
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    res.json(user);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+export const getUsersByRole = async (req: Request, res: Response) => {
+  try {
+    const { role } = req.params;
+    const users = await User.find({ role, accountStatus: 'approved' }).select('-password');
+    res.json(users);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+export const getRecentUsers = async (req: Request, res: Response) => {
+  try {
+    const users = await User.find({ accountStatus: 'approved' })
+      .select('-password')
+      .sort({ updatedAt: -1 })
+      .limit(8);
+    res.json(users);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error' });
+  }
+};
