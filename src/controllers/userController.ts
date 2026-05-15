@@ -59,3 +59,27 @@ export const getRecentUsers = async (req: Request, res: Response) => {
     res.status(500).json({ message: 'Server error' });
   }
 };
+export const getAdminDashboardData = async (req: Request, res: Response) => {
+  try {
+    const [pendingCount, doctors, patients] = await Promise.all([
+      User.countDocuments({ accountStatus: 'pending' }),
+      User.find({ role: 'doctor', accountStatus: 'approved' }).sort({ approvedAt: -1 }).limit(5).select('-password'),
+      User.find({ role: 'patient', accountStatus: 'approved' }).sort({ approvedAt: -1 }).limit(5).select('-password')
+    ]);
+
+    const doctorCount = await User.countDocuments({ role: 'doctor', accountStatus: 'approved' });
+    const patientCount = await User.countDocuments({ role: 'patient', accountStatus: 'approved' });
+
+    res.json({
+      counts: {
+        pending: pendingCount,
+        doctors: doctorCount,
+        patients: patientCount
+      },
+      recentDoctors: doctors,
+      recentPatients: patients
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error' });
+  }
+};
