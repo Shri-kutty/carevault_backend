@@ -51,7 +51,7 @@ const finalUniversalRepair = async () => {
         { patientId: u._id },
         { 
           structuredData: strictData,
-          visitDate: new Date("2025-12-17"),
+          visitDate: new Date("2026-07-10"),
           ocrConfidence: 94,
           status: 'pending_verification'
         }
